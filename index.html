@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>حجز سماعات | نظام حجز احترافي</title>
+  <!-- Google Fonts + Font Awesome -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Firebase Modular SDK v9+ (using CDN) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js",
+        "firebase/analytics": "https://www.gstatic.com/firebasejs/10.13.1/firebase-analytics.js"
+      }
+    }
+  </script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: #0a0a0f;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Animated Gradient Background */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 20% 30%, rgba(156, 39, 176, 0.2), rgba(0, 0, 0, 0.95));
+      z-index: -2;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(125deg, #1a0b2e, #0f0f1a, #1a0a24);
+      background-size: 300% 300%;
+      animation: gradientShift 12s ease infinite;
+      z-index: -3;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Main Card */
+    .booking-card {
+      max-width: 680px;
+      width: 100%;
+      background: rgba(18, 18, 28, 0.85);
+      backdrop-filter: blur(12px);
+      border-radius: 2rem;
+      border: 1px solid rgba(156, 39, 176, 0.4);
+      box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(156, 39, 176, 0.2) inset;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .card-header {
+      background: linear-gradient(135deg, #9c27b0, #e91e63);
+      padding: 1.6rem 2rem;
+      text-align: center;
+    }
+
+    .card-header h1 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .card-header h1 i {
+      font-size: 2rem;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+    }
+
+    .card-header p {
+      color: rgba(255,255,255,0.85);
+      margin-top: 8px;
+      font-weight: 500;
+    }
+
+    .form-container {
+      padding: 2rem 2rem 2rem 2rem;
+    }
+
+    .input-group {
+      margin-bottom: 1.4rem;
+      position: relative;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+      color: #e2e2f0;
+      font-size: 0.9rem;
+      letter-spacing: 0.3px;
+    }
+
+    .input-group label .required-star {
+      color: #ff79c6;
+      margin-right: 4px;
+    }
+
+    .input-group input, 
+    .input-group select,
+    .input-group textarea {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      background: #1e1e2c;
+      border: 1.5px solid #2d2d3a;
+      border-radius: 1rem;
+      font-family: 'Cairo', monospace;
+      font-size: 1rem;
+      color: #f0f0fc;
+      transition: all 0.2s ease;
+      outline: none;
+    }
+
+    .input-group input:focus,
+    .input-group select:focus,
+    .input-group textarea:focus {
+      border-color: #bd5eff;
+      box-shadow: 0 0 0 3px rgba(156, 39, 176, 0.3);
+      background: #232233;
+    }
+
+    .input-group input.error-field,
+    .input-group select.error-field,
+    .input-group textarea.error-field {
+      border-color: #ff4d6d;
+      background: #2e1a24;
+    }
+
+    .error-message {
+      font-size: 0.75rem;
+      color: #ff758f;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .error-message i {
+      font-size: 0.7rem;
+    }
+
+    /* Submit Button */
+    .submit-btn {
+      width: 100%;
+      padding: 1rem;
+      background: linear-gradient(95deg, #9c27b0, #e91e63);
+      border: none;
+      border-radius: 1.2rem;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: white;
+      font-family: 'Cairo', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      margin-top: 0.8rem;
+      box-shadow: 0 8px 20px rgba(156, 39, 176, 0.4);
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+      box-shadow: 0 12px 28px rgba(156, 39, 176, 0.6);
+    }
+
+    .submit-btn:active {
+      transform: translateY(1px);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Modal Success */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      visibility: hidden;
+      opacity: 0;
+      transition: 0.2s ease;
+    }
+
+    .modal-overlay.active {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .modal-content {
+      background: #181826;
+      max-width: 420px;
+      width: 90%;
+      border-radius: 2rem;
+      border: 1px solid #bd5eff;
+      padding: 2rem 1.8rem;
+      text-align: center;
+      box-shadow: 0 25px 40px black;
+      transform: scale(0.95);
+      transition: transform 0.2s ease;
+    }
+
+    .modal-overlay.active .modal-content {
+      transform: scale(1);
+    }
+
+    .modal-content i {
+      font-size: 4rem;
+      color: #00e676;
+      margin-bottom: 1rem;
+    }
+
+    .modal-content h3 {
+      font-size: 1.8rem;
+      color: white;
+      margin-bottom: 0.7rem;
+    }
+
+    .modal-content p {
+      color: #cbcbe0;
+      margin-bottom: 1.5rem;
+    }
+
+    .whatsapp-btn {
+      background: #25D366;
+      color: white;
+      border: none;
+      padding: 0.8rem 1.5rem;
+      border-radius: 3rem;
+      font-weight: bold;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: 0.2s;
+    }
+
+    .whatsapp-btn:hover {
+      background: #128C7E;
+      transform: scale(1.02);
+    }
+
+    .close-modal {
+      background: #2d2d44;
+      margin-top: 12px;
+      padding: 0.6rem 1.2rem;
+      border-radius: 2rem;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* responsive */
+    @media (max-width: 550px) {
+      .form-container {
+        padding: 1.5rem;
+      }
+      .card-header h1 {
+        font-size: 1.5rem;
+      }
+    }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.75rem;
+      color: #666;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+  </style>
+</head>
+<body>
+
+<div class="booking-card">
+  <div class="card-header">
+    <h1><i class="fas fa-headphones"></i> احجز سماعتك المثالية</h1>
+    <p>تجربة صوت استثنائية - أحدث التقنيات</p>
+  </div>
+
+  <div class="form-container">
+    <form id="reservationForm" novalidate>
+      <div class="input-group">
+        <label>الاسم الكامل <span class="required-star">*</span></label>
+        <input type="text" id="fullName" placeholder="أدخل اسمك الثلاثي" autocomplete="name">
+        <div class="error-message" id="nameError"></div>
+      </div>
+
+      <div class="input-group">
+        <label>رقم الهاتف (مصري) <span class="required-star">*</span></label>
+        <input type="tel" id="phone" placeholder="مثال: 01234567890" autocomplete="tel">
+        <div class="error-message" id="phoneError"></div>
+      </div>
+
+      <div class="input-group">
+        <label>العنوان <span class="required-star">*</span></label>
+        <input type="text" id="address" placeholder="المدينة، الشارع، الرقم التفصيلي">
+        <div class="error-message" id="addressError"></div>
+      </div>
+
+      <div class="input-group">
+        <label>نوع السماعة <span class="required-star">*</span></label>
+        <input type="text" id="deviceType" placeholder="مثال: سماعة لاسلكية Pro، سماعة عزل ضوضاء، سماعة جيمنج..." autocomplete="off">
+        <div class="error-message" id="deviceError"></div>
+      </div>
+
+      <div class="input-group">
+        <label>تاريخ التسليم <span class="required-star">*</span></label>
+        <input type="date" id="deliveryDate">
+        <div class="error-message" id="dateError"></div>
+      </div>
+
+      <div class="input-group">
+        <label>استفسار (اختياري)</label>
+        <textarea rows="2" id="question" placeholder="أي تفاصيل إضافية أو استفسار..."></textarea>
+      </div>
+
+      <button type="submit" class="submit-btn" id="submitBtn">
+        <span>تأكيد الحجز</span> <i class="fas fa-arrow-left"></i>
+      </button>
+    </form>
+  </div>
+  <footer>© نظام حجز متطور | تواصل مع الدعم عبر واتساب</footer>
+</div>
+
+<!-- Success Modal -->
+<div id="successModal" class="modal-overlay">
+  <div class="modal-content">
+    <i class="fas fa-check-circle"></i>
+    <h3>تم الحجز بنجاح!</h3>
+    <p>شكراً لك، سنتصل بك قريباً لتأكيد التفاصيل.</p>
+    <button id="whatsappShareBtn" class="whatsapp-btn"><i class="fab fa-whatsapp"></i> إرسال التفاصيل عبر واتساب</button>
+    <button id="closeModalBtn" class="close-modal">إغلاق</button>
+  </div>
+</div>
+
+<script type="module">
+  // ----------------------------- Firebase Modular SDK v9+ setup -------------------------
+  import { initializeApp } from "firebase/app";
+  import { getFirestore, collection, addDoc, serverTimestamp } from "firebase/firestore";
+  import { getAnalytics } from "firebase/analytics";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBwE2O1kUA5xsp7RnEEtJTMF2XJTSRFBHY",
+    authDomain: "reservations-84b97.firebaseapp.com",
+    projectId: "reservations-84b97",
+    storageBucket: "reservations-84b97.firebasestorage.app",
+    messagingSenderId: "242199439857",
+    appId: "1:242199439857:web:30b80706fda0940a51fc50",
+    measurementId: "G-S1JEHCMEE7"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+  const db = getFirestore(app);
+
+  // DOM Elements
+  const form = document.getElementById('reservationForm');
+  const fullNameInput = document.getElementById('fullName');
+  const phoneInput = document.getElementById('phone');
+  const addressInput = document.getElementById('address');
+  const deviceInput = document.getElementById('deviceType');
+  const deliveryDateInput = document.getElementById('deliveryDate');
+  const questionInput = document.getElementById('question');
+  const submitBtn = document.getElementById('submitBtn');
+  
+  // Error spans
+  const nameError = document.getElementById('nameError');
+  const phoneError = document.getElementById('phoneError');
+  const addressError = document.getElementById('addressError');
+  const deviceError = document.getElementById('deviceError');
+  const dateError = document.getElementById('dateError');
+
+  // Modal
+  const modal = document.getElementById('successModal');
+  const whatsappBtnModal = document.getElementById('whatsappShareBtn');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+  
+  // variable to store last submitted data for WhatsApp
+  let lastReservationData = null;
+
+  // Helper: clear all dynamic errors
+  function clearErrors() {
+    nameError.innerHTML = '';
+    phoneError.innerHTML = '';
+    addressError.innerHTML = '';
+    deviceError.innerHTML = '';
+    dateError.innerHTML = '';
+    [fullNameInput, phoneInput, addressInput, deviceInput, deliveryDateInput].forEach(field => {
+      if(field) field.classList.remove('error-field');
+    });
+  }
+
+  // Scroll to first error element
+  function scrollToFirstError() {
+    const firstErrorField = document.querySelector('.error-field');
+    if(firstErrorField) {
+      firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      const anyErrorMessage = document.querySelector('.error-message:not(:empty)');
+      if(anyErrorMessage) anyErrorMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  // Validation Logic
+  function validateForm() {
+    let isValid = true;
+    clearErrors();
+
+    // Name validation
+    const name = fullNameInput.value.trim();
+    if(name === '') {
+      nameError.innerHTML = '<i class="fas fa-exclamation-circle"></i> الاسم الكامل مطلوب';
+      fullNameInput.classList.add('error-field');
+      isValid = false;
+    } else if(name.length < 3) {
+      nameError.innerHTML = '<i class="fas fa-exclamation-circle"></i> الاسم قصير جداً';
+      fullNameInput.classList.add('error-field');
+      isValid = false;
+    }
+
+    // Phone validation: Egyptian mobile (starts with 01 and exactly 11 digits, only latin numbers)
+    let phoneRaw = phoneInput.value.trim();
+    // Remove any non-digit but we ensure later it's only digits (latin)
+    let phoneDigits = phoneRaw.replace(/\D/g, '');
+    const phoneRegex = /^01[0-9]{9}$/; // 01 + 9 digits = 11 total
+    if(phoneRaw === '') {
+      phoneError.innerHTML = '<i class="fas fa-exclamation-circle"></i> رقم الهاتف مطلوب';
+      phoneInput.classList.add('error-field');
+      isValid = false;
+    } else if(phoneDigits.length !== 11 || !phoneRegex.test(phoneDigits)) {
+      phoneError.innerHTML = '<i class="fas fa-exclamation-circle"></i> رقم هاتف مصري صحيح (11 رقم يبدأ بـ 01)';
+      phoneInput.classList.add('error-field');
+      isValid = false;
+    } else {
+      // prevent arabic numerals: check if any Arabic digit range (٠-٩)
+      if(/[٠-٩]/.test(phoneRaw)) {
+        phoneError.innerHTML = '<i class="fas fa-exclamation-circle"></i> يُرجى استخدام أرقام إنجليزية (0-9) فقط';
+        phoneInput.classList.add('error-field');
+        isValid = false;
+      }
+      // update field with cleaned digits
+      if(isValid === true) phoneInput.value = phoneDigits;
+    }
+
+    // Address
+    const address = addressInput.value.trim();
+    if(address === '') {
+      addressError.innerHTML = '<i class="fas fa-exclamation-circle"></i> العنوان مطلوب';
+      addressInput.classList.add('error-field');
+      isValid = false;
+    } else if(address.length < 4) {
+      addressError.innerHTML = '<i class="fas fa-exclamation-circle"></i> عنوان غير مكتمل';
+      addressInput.classList.add('error-field');
+      isValid = false;
+    }
+
+    // Device type - text input (required, not empty)
+    const device = deviceInput.value.trim();
+    if(device === '') {
+      deviceError.innerHTML = '<i class="fas fa-exclamation-circle"></i> يرجى كتابة نوع السماعة المطلوبة';
+      deviceInput.classList.add('error-field');
+      isValid = false;
+    } else if(device.length < 2) {
+      deviceError.innerHTML = '<i class="fas fa-exclamation-circle"></i> اكتب نوعاً صحيحاً للسماعة';
+      deviceInput.classList.add('error-field');
+      isValid = false;
+    }
+
+    // Delivery Date (required, not in past)
+    const deliveryDate = deliveryDateInput.value;
+    if(!deliveryDate) {
+      dateError.innerHTML = '<i class="fas fa-exclamation-circle"></i> تاريخ التسليم مطلوب';
+      deliveryDateInput.classList.add('error-field');
+      isValid = false;
+    } else {
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      const selectedDate = new Date(deliveryDate);
+      if(selectedDate < today) {
+        dateError.innerHTML = '<i class="fas fa-exclamation-circle"></i> لا يمكن اختيار تاريخ ماضي';
+        deliveryDateInput.classList.add('error-field');
+        isValid = false;
+      }
+    }
+
+    if(!isValid) scrollToFirstError();
+    return isValid;
+  }
+
+  // Generate WhatsApp message from data
+  function generateWhatsAppMessage(data) {
+    return `📢 *طلب حجز سماعة جديد* 📢%0A👤 *الاسم:* ${data.name}%0A📞 *الهاتف:* ${data.phone}%0A📍 *العنوان:* ${data.address}%0A🎧 *نوع السماعة:* ${data.device}%0A📅 *تاريخ التسليم:* ${data.delivery_date}%0A💬 *استفسار:* ${data.question || "لا يوجد"}%0A📌 *الحالة:* ${data.status}%0A🕒 *تم الإرسال:* ${new Date().toLocaleString('ar-EG')}`;
+  }
+
+  function openWhatsApp(data) {
+    const message = generateWhatsAppMessage(data);
+    // يمكن تغيير الرقم لاحقاً عبر لوحة التحكم - رقم افتراضي توضيحي (استبدله برقم الدعم الحقيقي)
+    const phoneNumber = "201234567890"; 
+    const url = `https://wa.me/${phoneNumber}?text=${message}`;
+    window.open(url, '_blank');
+  }
+
+  // Send data to Firebase
+  async function sendReservationToFirebase(formData) {
+    try {
+      const docRef = await addDoc(collection(db, "reservations"), {
+        name: formData.name,
+        phone: formData.phone,
+        address: formData.address,
+        device: formData.device,
+        question: formData.question || "",
+        delivery_date: formData.delivery_date,
+        status: "pending",
+        created_at: serverTimestamp()
+      });
+      console.log("Reservation saved with ID: ", docRef.id);
+      return true;
+    } catch (error) {
+      console.error("Firestore error:", error);
+      throw new Error("فشل حفظ البيانات، حاول مجدداً");
+    }
+  }
+
+  // Submit handler with loading and prevent double
+  let isSubmitting = false;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if(isSubmitting) return;
+
+    // Validate
+    if(!validateForm()) return;
+
+    // Prepare data object
+    const reservationData = {
+      name: fullNameInput.value.trim(),
+      phone: phoneInput.value.trim(),
+      address: addressInput.value.trim(),
+      device: deviceInput.value.trim(),
+      question: questionInput.value.trim(),
+      delivery_date: deliveryDateInput.value,
+      status: "pending"
+    };
+
+    isSubmitting = true;
+    const originalBtnText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<span class="spinner"></span> جاري الحجز...`;
+
+    try {
+      // Save to Firestore
+      await sendReservationToFirebase(reservationData);
+      // Store for whatsapp modal usage
+      lastReservationData = reservationData;
+      // Show success modal
+      modal.classList.add('active');
+      // Reset form after success
+      form.reset();
+      clearErrors();
+    } catch (err) {
+      alert("حدث خطأ: " + err.message);
+    } finally {
+      isSubmitting = false;
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalBtnText;
+    }
+  });
+
+  // WhatsApp from Modal
+  whatsappBtnModal.addEventListener('click', () => {
+    if(lastReservationData) {
+      openWhatsApp(lastReservationData);
+    } else {
+      alert("لا توجد بيانات حديثة، يرجى إعادة المحاولة");
+    }
+  });
+
+  // Close modal
+  function closeModal() {
+    modal.classList.remove('active');
+    lastReservationData = null;
+  }
+  closeModalBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if(e.target === modal) closeModal();
+  });
+
+  // Real-time remove error styling on input
+  const allFields = [fullNameInput, phoneInput, addressInput, deviceInput, deliveryDateInput];
+  allFields.forEach(field => {
+    field.addEventListener('input', () => {
+      field.classList.remove('error-field');
+      if(field.id === 'phone') phoneError.innerHTML = '';
+      if(field.id === 'fullName') nameError.innerHTML = '';
+      if(field.id === 'address') addressError.innerHTML = '';
+      if(field.id === 'deviceType') deviceError.innerHTML = '';
+      if(field.id === 'deliveryDate') dateError.innerHTML = '';
+    });
+    field.addEventListener('change', () => {
+      field.classList.remove('error-field');
+    });
+  });
+
+  // Set minimum date for delivery (today)
+  const todayDate = new Date().toISOString().split('T')[0];
+  deliveryDateInput.setAttribute('min', todayDate);
+
+  console.log("✅ نظام الحجز جاهز (نوع السماعة كتابة) مع Firebase + واتساب تلقائي");
+</script>
+</body>
+</html>
